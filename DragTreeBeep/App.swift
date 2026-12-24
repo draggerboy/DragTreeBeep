@@ -163,8 +163,12 @@ final class Model: ObservableObject {
             if var last=cols.last, abs(b.x-(last.map{$0.x}.reduce(0,+)/Double(last.count)))<0.10{last.append(b);cols[cols.count-1]=last}
             else{cols.append([b])}
         }
-        cols=cols.filter{$0.count>=1}.sorted{($0.map{$0.x}.reduce(0,+)/Double($0.count))<($1.map{$1.x}.reduce(0,+)/Double($1.count))}
-        let chosen:[Blob]
+        cols = cols.filter { $0.count >= 1 }
+        cols.sort { a, b in
+            let ax: Double = a.map { $0.x }.reduce(0, +) / Double(a.count)
+            let bx: Double = b.map { $0.x }.reduce(0, +) / Double(b.count)
+            return ax < bx
+        }        let chosen:[Blob]
         if cols.count>=2{chosen=side==0 ? cols.first! : cols.last!}
         else{chosen=cols.first ?? []}
         // keep up to 3, vertically sorted; if more, keep 3 most evenly stacked by taking largest areas then sort
