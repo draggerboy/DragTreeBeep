@@ -158,7 +158,7 @@ for await st in states{ if st == .started{break} }
                 }
             }
             let bw=maxX-minX+1,bh=maxY-minY+1
-            if count>=4 && bw>=3 && bh>=3{
+           if count>=3 && bw>=2 && bh>=2 && bw<=36 && bh<=36 && abs(bw-bh)<=max(bw,bh)/2{
                 out.append(Blob(x:Double(sumX/count)/Double(W),y:Double(sumY/count)/Double(H),w:Double(bw)/Double(W),h:Double(bh)/Double(H),area:count))
             }
         }
@@ -167,20 +167,26 @@ for await st in states{ if st == .started{break} }
         let sorted=out.sorted{$0.x<$1.x}
         var cols:[[Blob]]=[]
         for b in sorted{
-            if var last=cols.last, abs(b.x-(last.map{$0.x}.reduce(0,+)/Double(last.count)))<0.10{last.append(b);cols[cols.count-1]=last}
+            if var last=cols.last, abs(b.x-(last.map{$0.x}.reduce(0,+)/Double(last.count)))<0.035{last.append(b);cols[cols.count-1]=last}
             else{cols.append([b])}
         }
-        cols = cols.filter { $0.count >= 1 }
-        cols.sort { a, b in
-            let ax: Double = a.map { $0.x }.reduce(0, +) / Double(a.count)
-            let bx: Double = b.map { $0.x }.reduce(0, +) / Double(b.count)
-            return ax < bx
-        } 
-        let chosen:[Blob]
-        if cols.count>=2{chosen=side==0 ? cols.first! : cols.last!}
-        else{chosen=cols.first ?? []}
-        // keep up to 3, vertically sorted; if more, keep 3 most evenly stacked by taking largest areas then sort
-        let top=Array(chosen.sorted{$0.area>$1.area}.prefix(3)).sorted{$0.y<$1.y}
+       var scored:[(col:[Blob],x:Double)]=[]
+for col in cols where col.count>=3{
+    let s=col.sorted{$0.y<$1.y}
+    var best:[Blob]=[];var bs=1e9
+    for i in 0..<s.count{for j in i+1..<s.count{for k in j+1..<s.count{
+        let a=s[i],b=s[j],c=s[k]
+        let d1=b.y-a.y,d2=c.y-b.y
+        if d1<0.012||d2<0.012||abs(d1-d2)>max(d1,d2)*0.45{continue}
+        let xs=[a.x,b.x,c.x]
+        let score=(xs.max()!-xs.min()!)+abs(d1-d2)
+        if score<bs{bs=score;best=[a,b,c]}
+    }}}
+    if !best.isEmpty{scored.append((col:best,x:best.map{$0.x}.reduce(0,+)/3))}
+}
+scored.sort{$0.x<$1.x}
+let chosen:[Blob]=scored.isEmpty ? [] : (scored.count>=2 ? (side==0 ? scored.first!.col : scored.last!.col) : scored.first!.col)
+let top=chosen.sorted{$0.y<$1.y}
         return top
     }
     func setupAudio(){
