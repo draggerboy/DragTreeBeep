@@ -169,7 +169,7 @@ else{
     else if armed && lockX != nil{chosen=[]}else{let pick=scored.count>=2 ? (side==0 ? scored.first! : scored.last!) : scored.first!;lockX=pick.x;chosen=pick.col}
 }
 let top=chosen.sorted{$0.y<$1.y}
-stackFound=!top.isEmpty
+stackFound = !top.isEmpty
 guard let first=top.first else{return[]}
 let cx=Int(first.x*Double(W)),cy=Int(first.y*Double(H))
 var hits=0
