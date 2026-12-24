@@ -32,7 +32,7 @@ final class Model: ObservableObject {
     @Published var offsetMs:Double=UserDefaults.standard.double(forKey:"offsetMs") { didSet{UserDefaults.standard.set(offsetMs,forKey:"offsetMs")} }
     @Published var lastErrorMs:Int?
     private var session:DeviceSession?
-private var deviceSelector:AutoDeviceSelector?;private var lockX:Double?;private var lockMiss=0;private var camera:Camera?
+private var deviceSelector:AutoDeviceSelector?;private var lockX:Double?;private var lockMiss=0
     private var camera:Camera?
     private var tokens:[Any]=[]
     private var prevCount=0
