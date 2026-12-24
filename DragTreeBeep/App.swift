@@ -158,7 +158,7 @@ for await st in states{ if st == .started{break} }
                 }
             }
             let bw=maxX-minX+1,bh=maxY-minY+1
-            if count>=4 && bw>=3 && bh>=3
+            if count>=4 && bw>=3 && bh>=3{
                 out.append(Blob(x:Double(sumX/count)/Double(W),y:Double(sumY/count)/Double(H),w:Double(bw)/Double(W),h:Double(bh)/Double(H),area:count))
             }
         }
