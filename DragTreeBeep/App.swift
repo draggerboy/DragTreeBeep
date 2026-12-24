@@ -32,7 +32,7 @@ final class Model: ObservableObject {
     @Published var offsetMs:Double=UserDefaults.standard.double(forKey:"offsetMs") { didSet{UserDefaults.standard.set(offsetMs,forKey:"offsetMs")} }
     @Published var lastErrorMs:Int?
     private var session:DeviceSession?
-    private var deviceSelector:AutoDeviceSelector?
+private var deviceSelector:AutoDeviceSelector?;private var lockX:Double?;private var lockMiss=0;private var camera:Camera?
     private var camera:Camera?
     private var tokens:[Any]=[]
     private var prevCount=0
@@ -185,7 +185,12 @@ for col in cols where col.count>=3{
     if !best.isEmpty{scored.append((col:best,x:best.map{$0.x}.reduce(0,+)/3))}
 }
 scored.sort{$0.x<$1.x}
-let chosen:[Blob]=scored.isEmpty ? [] : (scored.count>=2 ? (side==0 ? scored.first!.col : scored.last!.col) : scored.first!.col)
+let chosen:[Blob]
+if scored.isEmpty{lockMiss+=1;if lockMiss>40{lockX=nil};chosen=[]}
+else{
+    lockMiss=0
+    if let lx=lockX,let near=scored.min(by:{abs($0.x-lx)<abs($1.x-lx)}),abs(near.x-lx)<0.05{chosen=near.col}
+    else{let pick=scored.count>=2 ? (side==0 ? scored.first! : scored.last!) : scored.first!;lockX=pick.x;chosen=pick.col}
 let top=chosen.sorted{$0.y<$1.y}
         return top
     }
