@@ -131,7 +131,7 @@ for await st in states{ if st == .started{break} }
     }
     func detect(_ img:UIImage)->[Blob]{
         guard let cg=img.cgImage else{return[]}
-        let W=160,H=284
+        let W=240,H=427
         var px=[UInt8](repeating:0,count:W*H*4)
         guard let ctx=CGContext(data:&px,width:W,height:H,bitsPerComponent:8,bytesPerRow:W*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else{return[]}
         ctx.draw(cg,in:CGRect(x:0,y:0,width:W,height:H))
@@ -139,7 +139,7 @@ for await st in states{ if st == .started{break} }
         for i in 0..<(W*H){
             let r=Double(px[i*4])/255,g=Double(px[i*4+1])/255,b=Double(px[i*4+2])/255
             // bright amber/yellow bulb
-            if r>0.62 && g>0.38 && g<0.92 && b<0.42 && r>b+0.30 && g>b+0.16{mask[i]=true}
+            if r>0.55 && g>0.30 && g<0.97 && b<0.55 && r>b+0.22 && g>b+0.08{mask[i]=true}
         }
         var seen=[Bool](repeating:false,count:W*H)
         var out:[Blob]=[]
@@ -158,7 +158,7 @@ for await st in states{ if st == .started{break} }
                 }
             }
             let bw=maxX-minX+1,bh=maxY-minY+1
-            if count>=18 && bw>=5 && bh>=5 && bw<=70 && bh<=70{
+            if count>=4 && bw>=3 && bh>=3
                 out.append(Blob(x:Double(sumX/count)/Double(W),y:Double(sumY/count)/Double(H),w:Double(bw)/Double(W),h:Double(bh)/Double(H),area:count))
             }
         }
