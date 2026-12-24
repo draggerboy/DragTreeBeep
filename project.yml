@@ -41,7 +41,8 @@ targets:
         MWDAT:
           AppLinkURLScheme: "dragtreebeep://"
           MetaAppID: "0"
-        UIBackgroundModes: [processing, bluetooth-central, bluetooth-peripheral, audio]
+        UIBackgroundModes: [processing, bluetooth-central, bluetooth-peripheral, audio, external-accessory]
         NSBluetoothAlwaysUsageDescription: Needed to connect to Meta AI Glasses
         NSLocalNetworkUsageDescription: This lets your phone find and connect to your glasses over Wi-Fi.
         NSBonjourServices: ["_bonjour._tcp"]
+        UISupportedExternalAccessoryProtocols: [com.meta.ar.wearable]
