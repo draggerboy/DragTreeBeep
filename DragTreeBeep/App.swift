@@ -46,15 +46,16 @@ final class Model: ObservableObject {
     }
     func register(){ Task{ do{ try await Wearables.shared.startRegistration() }catch{ status="Register error: \(error)" } } }
     func start(){
-        Task{ do{
-            status="Connecting..."
-            let w=Wearables.shared
-            let s=try w.createSession(deviceSelector:AutoDeviceSelector(wearables:w))
-            let states=s.stateStream(); try s.start()
-            for await st in states{ if st == .started{break} }
-            if try await w.checkPermissionStatus(.camera) != .granted{
-                guard try await w.requestPermission(.camera) == .granted else{status="Camera permission denied";return}
-            }
+        Task do{
+      status="Connecting..."
+let w=Wearables.shared
+if try await w.checkPermissionStatus(.camera) != .granted {
+ guard try await w.requestPermission(.camera) == .granted else{status="Camera permission denied";return}
+}
+let s=try w.createSession(deviceSelector:AutoDeviceSelector(wearables:w))
+let states=s.stateStream(); try s.start()
+for await st in states{ if st == .started{break} }
+
             let config=StreamConfiguration(videoCodec:.raw,resolution:.medium,frameRate:24)
             guard let cam=try s.addCamera(config:config) else{status="No camera";return}
             session=s;camera=cam
