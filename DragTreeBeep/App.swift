@@ -46,7 +46,7 @@ final class Model: ObservableObject {
     }
     func register(){ Task{ do{ try await Wearables.shared.startRegistration() }catch{ status="Register error: \(error)" } } }
     func start(){
-        Task do{
+        Task {do{
       status="Connecting..."
 let w=Wearables.shared
 if try await w.checkPermissionStatus(.camera) != .granted {
