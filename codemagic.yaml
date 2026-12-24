@@ -1,0 +1,22 @@
+workflows:
+  ios-unsigned:
+    name: Build DragTreeBeep IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate project
+        script: xcodegen generate
+      - name: Build unsigned app
+        script: |
+          xcodebuild -project DragTreeBeep.xcodeproj -scheme DragTreeBeep -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/DragTreeBeep.app Payload/
+          zip -r DragTreeBeep.ipa Payload
+    artifacts:
+      - DragTreeBeep.ipa
