@@ -58,12 +58,12 @@ final class Model: ObservableObject {
             let config=StreamConfiguration(videoCodec:.raw,resolution:.medium,frameRate:24)
             guard let cam=try s.addCamera(config:config) else{status="No camera";return}
             session=s;camera=cam
-            tokens.append(cam.stream.statePublisher.listen{[weak self] st in Task{@MainActor in self?.status="Stream: \(st)"}})
-            tokens.append(cam.stream.errorPublisher.listen{[weak self] e in Task{@MainActor in self?.status="Error: \(e.localizedDescription)"}})
-            tokens.append(cam.stream.videoFramePublisher.listen{[weak self] f in
-                guard let img=f.makeUIImage() else{return}
-                Task{@MainActor in self?.process(img)}
-            })
+        tokens.append(cam.stream.statePublisher.listen { st in Task { @MainActor in self.status = "Stream: \(st)" } })
+        tokens.append(cam.stream.errorPublisher.listen { e in Task { @MainActor in self.status = "Error: \(e.localizedDescription)" } })
+        tokens.append(cam.stream.videoFramePublisher.listen { f in
+            guard let img = f.makeUIImage() else { return }
+            Task { @MainActor in self.process(img) }
+        })
             cam.stream.start()
         }catch{status="Start error: \(error)"} }
     }
