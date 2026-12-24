@@ -17,6 +17,8 @@ targets:
         product: MWDATCore
       - package: MetaWearablesDAT
         product: MWDATCamera
+      - package: MetaWearablesDAT
+        product: MWDATInputs
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dragtreebeep.app
