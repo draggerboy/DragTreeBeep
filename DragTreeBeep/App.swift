@@ -4,6 +4,7 @@ import UIKit
 import AVFoundation
 import MWDATCore
 import MWDATCamera
+import MWDATInputs
 
 @main
 struct DragTreeBeepApp: App {
@@ -65,6 +66,15 @@ for await st in states{ if st == .started{break} }
             let config=StreamConfiguration(videoCodec:.raw,resolution:.medium,frameRate:24)
             guard let cam=try s.addCamera(config:config) else{status="No camera";return}
             session=s;camera=cam
+            do{
+if let inputs=try s.addInputs(configuration:InputsConfiguration(consumeBack:false)){
+tokens.append(inputs.errorPublisher.listen{e in Task{@MainActor in self.status="Inputs error: \(e)"}})
+let events=inputs.events
+tokens.append(Task{for await event in events{
+if case .capture(_,_,_)=event{self.lockX=nil;self.lockMiss=0;self.lockBlipped=false;self.pending?.cancel();self.pending=nil;self.fired=false;self.triggered=false;self.prevCount=0;self.status="Lock reset - look at tree"}
+}})
+}
+}catch{status="Inputs unavailable: \(error)"}
         tokens.append(cam.stream.statePublisher.listen { st in Task { @MainActor in self.status = "Stream: \(st)" } })
         tokens.append(cam.stream.errorPublisher.listen { e in Task { @MainActor in self.status = "Error: \(e.localizedDescription)" } })
         tokens.append(cam.stream.videoFramePublisher.listen { f in
@@ -162,11 +172,12 @@ for col in cols where col.count>=3{
 }
 scored.sort{$0.x<$1.x}
 let chosen:[Blob]
-if scored.isEmpty{lockMiss+=1;if lockMiss>40 && !armed{lockX=nil};chosen=[]}
+if scored.isEmpty{lockMiss+=1;if lockMiss>72{lockX=nil;lockBlipped=false};chosen=[]}
 else{
-    lockMiss=0
+
     if let lx=lockX,let near=scored.min(by:{abs($0.x-lx)<abs($1.x-lx)}),abs(near.x-lx)<0.05{chosen=near.col;lockX=near.x}
-    else if armed && lockX != nil{chosen=[]}else{let pick=scored.count>=2 ? (side==0 ? scored.first! : scored.last!) : scored.first!;lockX=pick.x;chosen=pick.col}
+   else if armed && lockX != nil{chosen=[]}else{let pick=scored.count>=2 ? (side==0 ? scored.first! : scored.last!) : scored.first!;lockX=pick.x;chosen=pick.col}
+if chosen.isEmpty{lockMiss+=1;if lockMiss>72{lockX=nil;lockBlipped=false}}else{lockMiss=0}
 }
 let top=chosen.sorted{$0.y<$1.y}
 stackFound = !top.isEmpty
