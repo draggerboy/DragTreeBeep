@@ -32,6 +32,7 @@ final class Model: ObservableObject {
     @Published var offsetMs:Double=UserDefaults.standard.double(forKey:"offsetMs") { didSet{UserDefaults.standard.set(offsetMs,forKey:"offsetMs")} }
     @Published var lastErrorMs:Int?
     private var session:DeviceSession?
+    private var deviceSelector:AutoDeviceSelector?
     private var camera:Camera?
     private var tokens:[Any]=[]
     private var prevCount=0
@@ -52,7 +53,7 @@ let w=Wearables.shared
 if try await w.checkPermissionStatus(.camera) != .granted {
  guard try await w.requestPermission(.camera) == .granted else{status="Camera permission denied";return}
 }
-let selector=AutoDeviceSelector(wearables:w)
+let selector=AutoDeviceSelector(wearables:w);deviceSelector=selector
 status="Finding glasses..."
 let deadline=Date().addingTimeInterval(15)
 while selector.activeDevice == nil, Date() < deadline { try await Task.sleep(for:.milliseconds(50)) }
