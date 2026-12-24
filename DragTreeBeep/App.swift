@@ -52,7 +52,12 @@ let w=Wearables.shared
 if try await w.checkPermissionStatus(.camera) != .granted {
  guard try await w.requestPermission(.camera) == .granted else{status="Camera permission denied";return}
 }
-let s=try w.createSession(deviceSelector:AutoDeviceSelector(wearables:w))
+let selector=AutoDeviceSelector(wearables:w)
+status="Finding glasses..."
+let deadline=Date().addingTimeInterval(15)
+while selector.activeDevice == nil, Date() < deadline { try await Task.sleep(for:.milliseconds(50)) }
+guard selector.activeDevice != nil else{status="Glasses not found";return}
+let s=try w.createSession(deviceSelector:selector)
 let states=s.stateStream(); try s.start()
 for await st in states{ if st == .started{break} }
 
