@@ -191,7 +191,7 @@ else{
     lockMiss=0
     if let lx=lockX,let near=scored.min(by:{abs($0.x-lx)<abs($1.x-lx)}),abs(near.x-lx)<0.05{chosen=near.col}
     else{let pick=scored.count>=2 ? (side==0 ? scored.first! : scored.last!) : scored.first!;lockX=pick.x;chosen=pick.col}
-    {
+}
 let top=chosen.sorted{$0.y<$1.y}
         return top
     }
