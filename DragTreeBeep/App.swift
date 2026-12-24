@@ -32,7 +32,7 @@ final class Model: ObservableObject {
     @Published var offsetMs:Double=UserDefaults.standard.double(forKey:"offsetMs") { didSet{UserDefaults.standard.set(offsetMs,forKey:"offsetMs")} }
     @Published var lastErrorMs:Int?
     private var session:DeviceSession?
-private var deviceSelector:AutoDeviceSelector?;private var lockX:Double?;private var lockMiss=0
+private var deviceSelector:AutoDeviceSelector?;private var lockX:Double?;private var lockMiss=0;var stackFound=false;var lockBlipped=false
     private var camera:Camera?
     private var tokens:[Any]=[]
     private var prevCount=0
@@ -80,45 +80,20 @@ for await st in states{ if st == .started{break} }
         let found=detect(img)
         blobs=found; litCount=min(found.count,3)
         let now=Date()
-        guard armed else{prevCount=litCount;return}
-        if litCount==0{
-            if zeroSince==nil{zeroSince=now}
-            if let z=zeroSince,now.timeIntervalSince(z)>0.6{
-                pending?.cancel();pending=nil;t1=nil;t2=nil;predictedThird=nil;fired=false;triggered=false;prevCount=0
-            }
-            return
-        }
-        zeroSince=nil
-        if let first=t1,t2==nil,litCount==1,now.timeIntervalSince(first)>(intervalMs+300)/1000{
-            pending?.cancel();pending=nil;t1=nil;predictedThird=nil;prevCount=0;status="False start ignored, searching";return
-        }
-        if prevCount==0 && litCount>=1 && t1==nil{
-            if litCount==1{
-                t1=now;predictedThird=now.addingTimeInterval(2*intervalMs/1000);scheduleBeep()
-            }else if litCount==2{
-                t2=now;t1=now.addingTimeInterval(-intervalMs/1000);predictedThird=now.addingTimeInterval(intervalMs/1000);scheduleBeep()
-            }else{
-                t1=now.addingTimeInterval(-2*intervalMs/1000);predictedThird=now;scheduleBeep()
-            }
-        }else if prevCount==1 && litCount>=2 && t2==nil{
-            t2=now
-            if let first=t1{
-                let gap=now.timeIntervalSince(first)*1000
-                if abs(gap-intervalMs)>300{
-                    pending?.cancel();pending=nil;status="Timing rejected, searching";t1=nil;t2=nil;predictedThird=nil
-                }else{
-                    let p1=first.addingTimeInterval(2*intervalMs/1000)
-                    let p2=now.addingTimeInterval(intervalMs/1000)
-                    predictedThird=Date(timeIntervalSince1970:(p1.timeIntervalSince1970+p2.timeIntervalSince1970)/2)
-                    scheduleBeep()
-                }
-            }
-        }
-        if litCount>=3,let pred=predictedThird{
-            lastErrorMs=Int(now.timeIntervalSince(pred)*1000)
-            if !fired && pending==nil{beep();fired=true}
-        }
-        prevCount=litCount
+       guard armed else{prevCount=litCount;lockBlipped=false;return}
+if stackFound && !lockBlipped{lockBlipped=true;blip();status="Locked on tree"}
+if litCount==0{
+    if zeroSince==nil{zeroSince=now}
+    if let z=zeroSince,now.timeIntervalSince(z)>0.6{
+        pending?.cancel();pending=nil;t1=nil;t2=nil;predictedThird=nil;fired=false;triggered=false
+    }
+    prevCount=0;return
+}
+zeroSince=nil
+if prevCount==0 && !fired && pending==nil{
+    t1=now;predictedThird=now.addingTimeInterval(3*intervalMs/1000);scheduleBeep();status="Tree dropping"
+}
+prevCount=litCount
     }
     func scheduleBeep(){
         guard let pred=predictedThird,!fired else{return}
@@ -135,11 +110,12 @@ for await st in states{ if st == .started{break} }
         var px=[UInt8](repeating:0,count:W*H*4)
         guard let ctx=CGContext(data:&px,width:W,height:H,bitsPerComponent:8,bytesPerRow:W*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else{return[]}
         ctx.draw(cg,in:CGRect(x:0,y:0,width:W,height:H))
-        var mask=[Bool](repeating:false,count:W*H)
+        var mask=[Bool](repeating:false,count:W*H);var bright=[Bool](repeating:false,count:W*H)
         for i in 0..<(W*H){
             let r=Double(px[i*4])/255,g=Double(px[i*4+1])/255,b=Double(px[i*4+2])/255
             // bright amber/yellow bulb
-            if r>0.55 && g>0.30 && g<0.97 && b<0.55 && r>b+0.22 && g>b+0.08{mask[i]=true}
+           if r>0.45 && g>0.22 && g<0.97 && b<0.60 && r>b+0.18 && g>b+0.05{mask[i]=true}
+if r>0.80 && g>0.50 && g<0.98 && b<0.65 && r>b+0.25{bright[i]=true}
         }
         var seen=[Bool](repeating:false,count:W*H)
         var out:[Blob]=[]
@@ -186,14 +162,22 @@ for col in cols where col.count>=3{
 }
 scored.sort{$0.x<$1.x}
 let chosen:[Blob]
-if scored.isEmpty{lockMiss+=1;if lockMiss>40{lockX=nil};chosen=[]}
+if scored.isEmpty{lockMiss+=1;if lockMiss>40 && !armed{lockX=nil};chosen=[]}
 else{
     lockMiss=0
-    if let lx=lockX,let near=scored.min(by:{abs($0.x-lx)<abs($1.x-lx)}),abs(near.x-lx)<0.05{chosen=near.col}
-    else{let pick=scored.count>=2 ? (side==0 ? scored.first! : scored.last!) : scored.first!;lockX=pick.x;chosen=pick.col}
+    if let lx=lockX,let near=scored.min(by:{abs($0.x-lx)<abs($1.x-lx)}),abs(near.x-lx)<0.05{chosen=near.col;lockX=near.x}
+    else if armed && lockX != nil{chosen=[]}else{let pick=scored.count>=2 ? (side==0 ? scored.first! : scored.last!) : scored.first!;lockX=pick.x;chosen=pick.col}
 }
 let top=chosen.sorted{$0.y<$1.y}
-        return top
+stackFound=!top.isEmpty
+guard let first=top.first else{return[]}
+let cx=Int(first.x*Double(W)),cy=Int(first.y*Double(H))
+var hits=0
+for dy in -4...4{for dx in -4...4{
+    let nx=cx+dx,ny=cy+dy
+    if nx>=0 && nx<W && ny>=0 && ny<H && bright[ny*W+nx]{hits+=1}
+}}
+return hits>=3 ? [first] : []
     }
     func setupAudio(){
         try? AVAudioSession.sharedInstance().setCategory(.playback,options:[.mixWithOthers])
@@ -208,6 +192,14 @@ let top=chosen.sorted{$0.y<$1.y}
         if !audio.isRunning{try? audio.start()}
         player.scheduleBuffer(buf,at:nil,options:.interrupts);player.play()
     }
+    func blip(){
+    let sr=44100.0,n=Int(sr*0.07)
+    guard let buf=AVAudioPCMBuffer(pcmFormat:audio.mainMixerNode.outputFormat(forBus:0),frameCapacity:AVAudioFrameCount(n)) else{return}
+    buf.frameLength=AVAudioFrameCount(n)
+    for c in 0..<Int(buf.format.channelCount){if let d=buf.floatChannelData?[c]{for i in 0..<n{d[i]=Float(sin(2*Double.pi*2200*Double(i)/sr))*0.5}}}
+    if !audio.isRunning{try? audio.start()}
+    player.scheduleBuffer(buf,at:nil,options:.interrupts);player.play()
+}
 }
 
 struct ContentView:View{
