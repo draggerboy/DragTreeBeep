@@ -125,7 +125,7 @@ prevCount=litCount
             let r=Double(px[i*4])/255,g=Double(px[i*4+1])/255,b=Double(px[i*4+2])/255
             // bright amber/yellow bulb
            if r>0.45 && g>0.22 && g<0.97 && b<0.60 && r>b+0.18 && g>b+0.05{mask[i]=true}
-if r>0.80 && g>0.50 && g<0.98 && b<0.65 && r>b+0.25{bright[i]=true}
+if r>0.90 && g>0.55 && g<0.92 && b<0.45 && r>b+0.45 && g>b+0.20{bright[i]=true}
         }
         var seen=[Bool](repeating:false,count:W*H)
         var out:[Blob]=[]
