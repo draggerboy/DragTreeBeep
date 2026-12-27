@@ -12,7 +12,7 @@ struct DragTreeBeepApp: App {
         WindowGroup {
             ContentView().onOpenURL { url in
                 guard URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(where: { $0.name == "metaWearablesAction" }) == true else { return }
-                Task { _ = try? await Wearables.shared.handle(url) }
+                                Task { _ = try? await Wearables.shared.handleUrl(url) }
             }
         }
     }
@@ -54,7 +54,7 @@ final class Model: ObservableObject {
             while selector.activeDevice == nil && Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
             guard selector.activeDevice != nil else { status = "Glasses not found"; return }
             let s = try w.createSession(deviceSelector: selector)
-            let states = s.stateStream
+            let states = s.stateStream()
             try s.start()
             for await st in states { if st == .started { break } }
             session = s
