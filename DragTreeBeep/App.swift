@@ -24,8 +24,8 @@ final class Model: ObservableObject {
     @Published var intervalMs: Double = UserDefaults.standard.double(forKey: "intervalMs") == 0 ? 500 : UserDefaults.standard.double(forKey: "intervalMs") {
         didSet { UserDefaults.standard.set(intervalMs, forKey: "intervalMs") }
     }
-    @Published var offsetMs: Double = UserDefaults.standard.double(forKey: "offsetMs") {
-        didSet { UserDefaults.standard.set(offsetMs, forKey: "offsetMs") }
+        @Published var delayMs: Double = UserDefaults.standard.object(forKey: "delayMs") == nil ? 1000 : UserDefaults.standard.double(forKey: "delayMs") {
+        didSet { UserDefaults.standard.set(delayMs, forKey: "delayMs") }
     }
     private var session: DeviceSession?
     private var deviceSelector: AutoDeviceSelector?
@@ -77,7 +77,7 @@ final class Model: ObservableObject {
         if pending != nil {
             pending?.cancel(); pending = nil; status = "Cancelled - ready"; return
         }
-        let delay = max(0, (3 * intervalMs + offsetMs) / 1000)
+                let delay = delayMs / 1000
         status = "Counting..."
         let work = DispatchWorkItem { [weak self] in
             Task { @MainActor in self?.pending = nil; self?.status = "BEEP - ready"; self?.beep() }
@@ -116,10 +116,10 @@ struct ContentView: View {
             }.buttonStyle(.bordered)
             Text("Press the photo button on the glasses when you see the first yellow. Press again to cancel.").font(.footnote).multilineTextAlignment(.center)
             HStack { Text("Interval"); Slider(value: $m.intervalMs, in: 300...700, step: 10); Text("\(Int(m.intervalMs)) ms").frame(width: 70) }
-            HStack { Text("Offset"); Slider(value: $m.offsetMs, in: -800...500, step: 10); Text("\(Int(m.offsetMs)) ms").frame(width: 70) }
+            HStack { Text("Delay"); Slider(value: $m.delayMs, in: 0...2000, step: 10); Text("\(Int(m.delayMs)) ms").frame(width: 70) }
             HStack {
-                Button("Offset -10") { m.offsetMs = max(-800, m.offsetMs - 10) }
-                Button("Offset +10") { m.offsetMs = min(500, m.offsetMs + 10) }
+                                Button("Delay -10") { m.delayMs = max(0, m.delayMs - 10) }
+                Button("Delay +10") { m.delayMs = min(2000, m.delayMs + 10) }
             }.buttonStyle(.bordered)
             Button("TEST TIMER") { m.press() }
                 .font(.title3.bold()).buttonStyle(.borderedProminent).tint(.green)
