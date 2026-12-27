@@ -64,7 +64,12 @@ final class Model: ObservableObject {
                     tokens.append(inputs.errorPublisher.listen { e in Task { @MainActor in self.status = "Inputs error: \(e)" } })
                     let events = inputs.events
                     tokens.append(Task { for await event in events {
-                        if case .capture(_, _, _) = event { self.press() }
+                                                switch event {
+                        case .capture(_, _, _), .button(_, _, _), .select, .nav(_, _, _):
+                            self.press()
+                        default:
+                            break
+                        }
                     } })
                 } else { status = "Inputs unavailable" }
             } catch { status = "Inputs unavailable: \(error)" }
